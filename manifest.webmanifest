@@ -1,0 +1,25 @@
+{
+  "id": "/",
+  "name": "Word Quest",
+  "short_name": "Word Quest",
+  "description": "Guess words one letter at a time.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f9f6f1",
+  "theme_color": "#6a49d3",
+  "icons": [
+    {
+      "src": "/api/icon?size=192",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/api/icon?size=512",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
