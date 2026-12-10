@@ -90,6 +90,8 @@ module.exports = async function leaderboardHandler(req, res) {
   }
 
   try {
+    // Preview submissions must never pollute the public production board.
+    const key = process.env.VERCEL_ENV === 'preview' ? 'guess-word:leaderboard:preview' : 'guess-word:leaderboard';
     const upstream = await fetch(restUrl, {
       method: 'POST',
       headers: {
@@ -100,8 +102,8 @@ module.exports = async function leaderboardHandler(req, res) {
         'EVAL',
         LEADERBOARD_SCRIPT,
         '2',
-        'guess-word:leaderboard',
-        'guess-word:leaderboard:names',
+        key,
+        `${key}:names`,
         ...args,
       ]),
     });
