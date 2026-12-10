@@ -1,0 +1,1 @@
+# Shared leaderboard setup\n\nVercel API.
