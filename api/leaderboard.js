@@ -1,1 +1,126 @@
-const MAX_NAME_LENGTH = 24;\nconst MAX_SCORE = 100000;\nconst TOP_LIMIT = 10;\n\n// The update and top-score read happen in one Redis script. ZSCORE/ZADD are\n// executed atomically, so concurrent submissions cannot replace a higher score.\nconst LEADERBOARD_SCRIPT = `\nlocal action = ARGV[1]\nif action == 'update' then\n  local playerId = ARGV[2]\n  local displayName = ARGV[3]\n  local score = tonumber(ARGV[4])\n  local previous = redis.call('ZSCORE', KEYS[1], playerId)\n  if (not previous) or (score > tonumber(previous)) then\n    redis.call('ZADD', KEYS[1], score, playerId)\n    redis.call('HSET', KEYS[2], playerId, displayName)\n  end\nend\n\nlocal entries = redis.call('ZREVRANGE', KEYS[1], 0, ${TOP_LIMIT - 1}, 'WITHSCORES')\nlocal result = {}\nfor i = 1, #entries, 2 do\n  local name = redis.call('HGET', KEYS[2], entries[i]) or entries[i]\n  table.insert(result, { name, tonumber(entries[i + 1]) })\nend\nreturn result\n`;\n\nfunction validateSubmission(name, score) {\n  if (typeof name !== 'string') return null;\n  const displayName = name.normalize('NFKC').trim().replace(/\s+/gu, ' ');\n  const length = [...displayName].length;\n  if (length < 1 || length > MAX_NAME_LENGTH) return null;\n  if (!/^[\p{L}\p{N}][\p{L}\p{N} .'-]*$/u.test(displayName)) return null;\n  if (!Number.isSafeInteger(score) || score < 1 || score > MAX_SCORE) return null;\n  return { displayName, playerId: displayName.toLowerCase(), score };\n}\n\nfunction sendJson(res, status, body) {\n  res.setHeader('Content-Type', 'application/json; charset=utf-8');\n  res.setHeader('Cache-Control', 'no-store');\n  res.status(status).json(body);\n}\n\nfunction readRequestBody(req) {\n  if (req.body && typeof req.body === 'object' && !Array.isArray(req.body)) {\n    return req.body;\n  }\n  if (typeof req.body === 'string') {\n    try {\n      const parsed = JSON.parse(req.body);\n      return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null;\n    } catch (_) {\n      return null;\n    }\n  }\n  return null;\n}\n\nmodule.exports = async function leaderboardHandler(req, res) {\n  const method = (req.method || '').toUpperCase();\n  if (method !== 'GET' && method !== 'POST') {\n    res.setHeader('Allow', 'GET, POST');\n    return sendJson(res, 405, { error: 'Method not allowed.' });\n  }\n\n  const restUrl = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;\n  const restToken = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;\n  if (!restUrl || !restToken) {\n    return sendJson(res, 503, { error: 'Leaderboard storage is not configured yet.' });\n  }\n  try {\n    if (new URL(restUrl).protocol !== 'https:') {\n      return sendJson(res, 503, { error: 'Leaderboard storage is not configured yet.' });\n    }\n  } catch (_) {\n    return sendJson(res, 503, { error: 'Leaderboard storage is not configured yet.' });\n  }\n\n  let args = ['read'];\n  if (method === 'POST') {\n    const body = readRequestBody(req);\n    const submission = body && validateSubmission(body.name, body.score);\n    if (!submission) {\n      return sendJson(res, 400, {\n        error: `Enter a name (1–${MAX_NAME_LENGTH} letters/numbers, spaces, apostrophes, periods or hyphens) and a whole-number score from 1 to ${MAX_SCORE}.`,\n      });\n    }\n    args = ['update', submission.playerId, submission.displayName, String(submission.score)];\n  }\n\n  try {\n    const upstream = await fetch(restUrl, {\n      method: 'POST',\n      headers: {\n        Authorization: `Bearer ${restToken}`,\n        'Content-Type': 'application/json',\n      },\n      body: JSON.stringify([\n        'EVAL',\n        LEADERBOARD_SCRIPT,\n        '2',\n        'guess-word:leaderboard',\n        'guess-word:leaderboard:names',\n        ...args,\n      ]),\n    });\n    if (!upstream.ok) {\n      return sendJson(res, 502, { error: 'Leaderboard is temporarily unavailable. Please try again.' });\n    }\n    const payload = await upstream.json();\n    if (payload.error || !Array.isArray(payload.result)) {\n      return sendJson(res, 502, { error: 'Leaderboard is temporarily unavailable. Please try again.' });\n    }\n    const scores = payload.result\n      .filter((row) => Array.isArray(row) && typeof row[0] === 'string' && Number.isSafeInteger(Number(row[1])) && Number(row[1]) > 0)\n      .slice(0, TOP_LIMIT)\n      .map(([name, score]) => ({ name, score: Number(score) }));\n    return sendJson(res, 200, { scores });\n  } catch (_) {\n    return sendJson(res, 502, { error: 'Leaderboard is temporarily unavailable. Please try again.' });\n  }\n};\n\nmodule.exports._validateSubmission = validateSubmission;\nmodule.exports._leaderboardScript = LEADERBOARD_SCRIPT;\n
+const MAX_NAME_LENGTH = 24;
+const MAX_SCORE = 100000;
+const TOP_LIMIT = 10;
+
+// The update and top-score read happen in one Redis script. ZSCORE/ZADD are
+// executed atomically, so concurrent submissions cannot replace a higher score.
+const LEADERBOARD_SCRIPT = `
+local action = ARGV[1]
+if action == 'update' then
+  local playerId = ARGV[2]
+  local displayName = ARGV[3]
+  local score = tonumber(ARGV[4])
+  local previous = redis.call('ZSCORE', KEYS[1], playerId)
+  if (not previous) or (score > tonumber(previous)) then
+    redis.call('ZADD', KEYS[1], score, playerId)
+    redis.call('HSET', KEYS[2], playerId, displayName)
+  end
+end
+
+local entries = redis.call('ZREVRANGE', KEYS[1], 0, ${TOP_LIMIT - 1}, 'WITHSCORES')
+local result = {}
+for i = 1, #entries, 2 do
+  local name = redis.call('HGET', KEYS[2], entries[i]) or entries[i]
+  table.insert(result, { name, tonumber(entries[i + 1]) })
+end
+return result
+`;
+
+function validateSubmission(name, score) {
+  if (typeof name !== 'string') return null;
+  const displayName = name.normalize('NFKC').trim().replace(/\s+/gu, ' ');
+  const length = [...displayName].length;
+  if (length < 1 || length > MAX_NAME_LENGTH) return null;
+  if (!/^[\p{L}\p{N}][\p{L}\p{N} .'-]*$/u.test(displayName)) return null;
+  if (!Number.isSafeInteger(score) || score < 1 || score > MAX_SCORE) return null;
+  return { displayName, playerId: displayName.toLowerCase(), score };
+}
+
+function sendJson(res, status, body) {
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-store');
+  res.status(status).json(body);
+}
+
+function readRequestBody(req) {
+  if (req.body && typeof req.body === 'object' && !Array.isArray(req.body)) {
+    return req.body;
+  }
+  if (typeof req.body === 'string') {
+    try {
+      const parsed = JSON.parse(req.body);
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null;
+    } catch (_) {
+      return null;
+    }
+  }
+  return null;
+}
+
+module.exports = async function leaderboardHandler(req, res) {
+  const method = (req.method || '').toUpperCase();
+  if (method !== 'GET' && method !== 'POST') {
+    res.setHeader('Allow', 'GET, POST');
+    return sendJson(res, 405, { error: 'Method not allowed.' });
+  }
+
+  const restUrl = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
+  const restToken = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+  if (!restUrl || !restToken) {
+    return sendJson(res, 503, { error: 'Leaderboard storage is not configured yet.' });
+  }
+  try {
+    if (new URL(restUrl).protocol !== 'https:') {
+      return sendJson(res, 503, { error: 'Leaderboard storage is not configured yet.' });
+    }
+  } catch (_) {
+    return sendJson(res, 503, { error: 'Leaderboard storage is not configured yet.' });
+  }
+
+  let args = ['read'];
+  if (method === 'POST') {
+    const body = readRequestBody(req);
+    const submission = body && validateSubmission(body.name, body.score);
+    if (!submission) {
+      return sendJson(res, 400, {
+        error: `Enter a name (1–${MAX_NAME_LENGTH} letters/numbers, spaces, apostrophes, periods or hyphens) and a whole-number score from 1 to ${MAX_SCORE}.`,
+      });
+    }
+    args = ['update', submission.playerId, submission.displayName, String(submission.score)];
+  }
+
+  try {
+    const upstream = await fetch(restUrl, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${restToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify([
+        'EVAL',
+        LEADERBOARD_SCRIPT,
+        '2',
+        'guess-word:leaderboard',
+        'guess-word:leaderboard:names',
+        ...args,
+      ]),
+    });
+    if (!upstream.ok) {
+      return sendJson(res, 502, { error: 'Leaderboard is temporarily unavailable. Please try again.' });
+    }
+    const payload = await upstream.json();
+    if (payload.error || !Array.isArray(payload.result)) {
+      return sendJson(res, 502, { error: 'Leaderboard is temporarily unavailable. Please try again.' });
+    }
+    const scores = payload.result
+      .filter((row) => Array.isArray(row) && typeof row[0] === 'string' && Number.isSafeInteger(Number(row[1])) && Number(row[1]) > 0)
+      .slice(0, TOP_LIMIT)
+      .map(([name, score]) => ({ name, score: Number(score) }));
+    return sendJson(res, 200, { scores });
+  } catch (_) {
+    return sendJson(res, 502, { error: 'Leaderboard is temporarily unavailable. Please try again.' });
+  }
+};
+
+module.exports._validateSubmission = validateSubmission;
+module.exports._leaderboardScript = LEADERBOARD_SCRIPT;
