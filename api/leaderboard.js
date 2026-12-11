@@ -58,9 +58,13 @@ function readRequestBody(req) {
 }
 
 module.exports = async function leaderboardHandler(req, res) {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   const method = (req.method || '').toUpperCase();
+  if (method === 'OPTIONS') return res.status(204).end();
   if (method !== 'GET' && method !== 'POST') {
-    res.setHeader('Allow', 'GET, POST');
+    res.setHeader('Allow', 'GET, POST, OPTIONS');
     return sendJson(res, 405, { error: 'Method not allowed.' });
   }
 
