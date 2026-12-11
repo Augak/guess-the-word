@@ -10,6 +10,7 @@ function mockResponse() {
     setHeader(name, value) { this.headers[name] = value; },
     status(code) { this.statusCode = code; return this; },
     json(value) { this.body = value; return this; },
+    end() { return this; },
   };
 }
 
@@ -121,5 +122,14 @@ test('returns a sanitized 502 when Upstash fails', async () => {
 test('allows only GET and POST', async () => {
   const res = await invoke({ method: 'DELETE' });
   assert.equal(res.statusCode, 405);
-  assert.equal(res.headers.Allow, 'GET, POST');
+  assert.equal(res.headers.Allow, 'GET, POST, OPTIONS');
+});
+
+
+test('allows public cross-origin requests and handles preflight without storage', async () => {
+  const res = await invoke({ method: 'OPTIONS' });
+  assert.equal(res.statusCode, 204);
+  assert.equal(res.headers['Access-Control-Allow-Origin'], '*');
+  assert.equal(res.headers['Access-Control-Allow-Methods'], 'GET, POST, OPTIONS');
+  assert.equal(res.headers['Access-Control-Allow-Headers'], 'Content-Type');
 });

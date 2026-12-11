@@ -1,11 +1,114 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f9f6f1"><title>Word Quest</title><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" type="image/png" href="/api/icon?size=192"><link rel="apple-touch-icon" href="/api/icon?size=192"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Word Quest"><style>
-*{box-sizing:border-box}body{margin:0;padding:24px 16px;background:#f9f6f1;color:#0c1a22;font:16px/1.5 system-ui,sans-serif}main{max-width:600px;margin:auto}h1{font-size:clamp(32px,7vw,44px);letter-spacing:-1px;line-height:1.1;margin:12px 0}.intro,.hint,.note{color:#637078}.intro{margin:0 0 24px}.game{background:white;border:1px solid #eee8e3;border-radius:20px;padding:clamp(18px,5vw,30px);box-shadow:0 2px 12px #33231e0d}.settings{display:grid;grid-template-columns:1fr 1fr;gap:12px}label{font-size:13px;font-weight:700}select{display:block;width:100%;margin-top:6px;border:1px solid #d9d4d1;border-radius:10px;background:white;padding:11px;font:inherit}button{font:inherit;cursor:pointer}button:focus-visible,select:focus-visible{outline:3px solid #8565ff;outline-offset:2px}.stats{display:flex;justify-content:space-between;gap:8px;margin:24px 0 12px;color:#637078;font-size:14px}.stats strong{color:#0c1a22}.word{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin:24px 0}.letter{width:clamp(30px,8vw,43px);height:52px;border-bottom:3px solid #6a49d3;display:grid;place-items:center;font-weight:700;font-size:25px}.hint,.message{text-align:center;min-height:24px}.message{font-weight:700;min-height:48px;padding-top:14px}.keyboard{display:grid;grid-template-columns:repeat(9,1fr);gap:6px;margin:16px 0}.key{background:#f4f1fc;color:#0c1a22;border:0;border-radius:8px;min-height:44px;font-weight:700}.key:hover:not(:disabled){background:#dddbff}.key:disabled{opacity:.45;cursor:default}.key.correct{background:#dceec5;color:#345900}.key.wrong{background:#f2e6e8;color:#8b3650}.new{border:0;border-radius:12px;background:#6a49d3;color:white;padding:13px 18px;width:100%;font-weight:700}.note{text-align:center;font-size:13px;margin:14px 0 0}@media(max-width:400px){.keyboard{grid-template-columns:repeat(7,1fr)}.stats{font-size:13px}}
-</style></head><body><main><h1>Guess the Word</h1><p class="intro">One letter at a time. Can you keep your streak going?</p><section class="game" aria-label="Word guessing game"><div class="settings"><label>Category<select id="category"><option value="all">Surprise me</option><option value="animals">Animals</option><option value="food">Food</option><option value="nature">Nature</option><option value="technology">Technology</option></select></label><label>Difficulty<select id="difficulty"><option value="easy">Easy · 8 misses</option><option value="medium" selected>Medium · 6 misses</option><option value="hard">Hard · 4 misses</option></select></label></div><div class="stats"><span>Misses left <strong id="remaining">6</strong></span><span>Streak <strong id="streak">0</strong></span><span>Best <strong id="best">0</strong></span></div><div class="hint" id="hint"></div><div class="word" id="word" aria-label="Hidden word"></div><div class="message" id="message" role="status" aria-live="polite"></div><div class="keyboard" id="keyboard" aria-label="Choose a letter"></div><button class="new" id="new">New word</button><p class="note">Tap a letter or use your keyboard. Changing settings starts a new round.</p></section></main><script>
-const words={animals:["ELEPHANT","DOLPHIN","GIRAFFE","PENGUIN","LEOPARD","GORILLA","RABBIT","ZEBRA","TIGER","OTTER","CHEETAH","WHALE"],food:["MANGO","AVOCADO","PINEAPPLE","BANANA","POTATO","COCONUT","ORANGE","PUMPKIN","TOMATO","CHOCOLATE","PANCAKE","NOODLES"],nature:["MOUNTAIN","FOREST","RAINBOW","OCEAN","SUNSHINE","WATERFALL","VOLCANO","FLOWER","RIVER","DESERT","THUNDER","ISLAND"],technology:["COMPUTER","KEYBOARD","INTERNET","SOFTWARE","WEBSITE","BROWSER","NETWORK","ROBOT","SENSOR","DATABASE","GADGET","PIXEL"]};
-const el=id=>document.getElementById(id);let answer="",chosen=new Set(),misses=0,limit=6,streak=0,over=false,last="",best=0;try{best=Number(localStorage.getItem("guess-word-best"))||0}catch(e){}const labels={animals:"Animals",food:"Food",nature:"Nature",technology:"Technology"};
-function start(){const category=el("category").value;const options=category==="all"?Object.keys(words):[category];let pool=options.flatMap(c=>words[c].map(w=>({w,c})));if(pool.length>1)pool=pool.filter(x=>x.w!==last);const item=pool[Math.floor(Math.random()*pool.length)];answer=item.w;last=answer;chosen=new Set();misses=0;over=false;limit={easy:8,medium:6,hard:4}[el("difficulty").value];el("hint").textContent="Category: "+labels[item.c];el("message").textContent="";render()}
-function render(){el("remaining").textContent=limit-misses;el("streak").textContent=streak;el("best").textContent=best;const w=el("word");w.replaceChildren();for(const c of answer){const node=document.createElement("span");node.className="letter";node.textContent=chosen.has(c)||over?c:"";w.append(node)}w.setAttribute("aria-label","Word: "+[...answer].map(c=>chosen.has(c)||over?c:"blank").join(" "));const kb=el("keyboard");kb.replaceChildren();for(const c of "ABCDEFGHIJKLMNOPQRSTUVWXYZ"){const b=document.createElement("button");b.type="button";b.className="key";b.textContent=c;b.setAttribute("aria-label","Guess "+c);b.disabled=chosen.has(c)||over;if(chosen.has(c))b.classList.add(answer.includes(c)?"correct":"wrong");b.addEventListener("click",()=>guess(c));kb.append(b)}}
-function guess(c){if(over||chosen.has(c))return;chosen.add(c);if(!answer.includes(c))misses++;if([...answer].every(c=>chosen.has(c))){over=true;streak++;best=Math.max(best,streak);try{localStorage.setItem("guess-word-best",String(best))}catch(e){}el("message").textContent="You got it! Great guessing."}else if(misses>=limit){over=true;streak=0;el("message").textContent="The word was "+answer+". Try another!"}render()}
-el("new").addEventListener("click",start);el("category").addEventListener("change",start);el("difficulty").addEventListener("change",start);document.addEventListener("keydown",e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==="SELECT"||e.target.tagName==="BUTTON")return;const c=e.key.toUpperCase();if(/^[A-Z]$/.test(c))guess(c)});start();
-</script><script src="/leaderboard.js" defer></script><script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}))}</script></body></html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f4ff">
+<title>Word Quest — word and path puzzles</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/api/icon?size=192">
+<link rel="apple-touch-icon" href="/api/icon?size=192">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Word Quest">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<main class="app-shell">
+  <header class="app-header">
+    <a class="brand" href="#home" data-view-link="home" aria-label="Word Quest home"><span class="brand-mark" aria-hidden="true">WQ</span><span>Word Quest</span></a>
+    <span class="connection-pill" id="connection-status"><span class="connection-dot" aria-hidden="true"></span><span id="connection-label">Online</span></span>
+  </header>
+
+  <section class="app-view active" id="home-view" aria-labelledby="home-title">
+    <div class="home-hero">
+      <p class="eyebrow">A little brain break</p>
+      <h1 id="home-title">Ready for a<br><span>tiny challenge?</span></h1>
+      <p class="intro">A quick word to crack, or a path to trace. Your next few minutes, well spent.</p>
+      <button class="primary-button hero-cta" type="button" data-go-games>Choose a game <span aria-hidden="true">→</span></button>
+      <div class="hero-art" aria-hidden="true"><span class="art-tile tile-one">W</span><span class="art-tile tile-two">Q</span><span class="art-tile tile-three">?</span><span class="art-spark">✳</span></div>
+    </div>
+    <section class="home-highlights" aria-label="Your progress">
+      <article class="highlight-card"><span class="highlight-icon word-icon" aria-hidden="true">Aa</span><div><p class="card-kicker">Best word streak</p><strong id="home-best">0 wins</strong></div><button class="text-action" type="button" data-launch-mode="word">Play <span aria-hidden="true">↗</span></button></article>
+      <article class="highlight-card"><span class="highlight-icon path-icon" aria-hidden="true">↗</span><div><p class="card-kicker">Path levels</p><strong id="home-path-progress">0 / 6 cleared</strong></div><button class="text-action" type="button" data-launch-mode="zip">Play <span aria-hidden="true">↗</span></button></article>
+    </section>
+    <section class="home-section" aria-labelledby="pick-title"><div class="section-heading"><div><p class="eyebrow">Pick your puzzle</p><h2 id="pick-title">Two ways to play</h2></div></div>
+      <div class="game-choice-grid">
+        <button class="game-choice word-choice" type="button" data-launch-mode="word"><span class="choice-symbol" aria-hidden="true">Aa</span><span class="choice-copy"><strong>Guess the Word</strong><small>Find the hidden word, one letter at a time.</small></span><span class="choice-arrow" aria-hidden="true">→</span></button>
+        <button class="game-choice path-choice" type="button" data-launch-mode="zip"><span class="choice-symbol" aria-hidden="true">⌁</span><span class="choice-copy"><strong>Path Puzzles</strong><small>Trace a trail through every open tile.</small></span><span class="choice-arrow" aria-hidden="true">→</span></button>
+      </div>
+    </section>
+  </section>
+
+  <section class="app-view" id="games-view" aria-labelledby="games-title" hidden>
+    <div class="page-heading"><p class="eyebrow">Take a mindful minute</p><h1 id="games-title">Games</h1><p class="intro">Choose a puzzle and make your next move.</p></div>
+    <nav class="mode-tabs" role="tablist" aria-label="Choose a game">
+      <button class="tab active" id="tab-word" type="button" role="tab" tabindex="0" aria-selected="true" aria-controls="word-panel"><span aria-hidden="true">Aa</span> Guess the Word</button>
+      <button class="tab" id="tab-zip" type="button" role="tab" tabindex="-1" aria-selected="false" aria-controls="zip-panel"><span aria-hidden="true">⌁</span> Path Puzzles</button>
+    </nav>
+    <section class="game-panel active" id="word-panel" role="tabpanel" aria-labelledby="tab-word">
+      <div class="game word-game">
+        <div class="settings"><label>Category<select id="category"><option value="all">Surprise me</option><option value="animals">Animals</option><option value="food">Food</option><option value="nature">Nature</option><option value="technology">Technology</option></select></label><label>Difficulty<select id="difficulty"><option value="easy">Easy · 8 misses</option><option value="medium" selected>Medium · 6 misses</option><option value="hard">Hard · 4 misses</option></select></label></div>
+        <div class="stats"><span>Misses left <strong id="remaining">6</strong></span><span>Streak <strong id="streak">0</strong></span><span>Best <strong id="best">0</strong></span></div>
+        <div class="hint" id="hint"></div><div class="word" id="word" aria-label="Hidden word"></div><div class="message" id="message" role="status" aria-live="polite"></div>
+        <div class="keyboard" id="keyboard" aria-label="Choose a letter"></div><button class="primary-button" id="new" type="button">New word</button>
+        <p class="note">Tap a letter or use your keyboard. Changing settings starts a new round.</p>
+      </div>
+    </section>
+    <section class="game-panel" id="zip-panel" role="tabpanel" aria-labelledby="tab-zip" hidden>
+      <div class="game path-game"><p class="eyebrow">Six original levels</p><h2>Path Puzzles</h2><p class="path-intro">Draw one unbroken trail from the marked start. Fill every open tile, and visit the numbered checkpoints in order.</p>
+        <div class="settings path-settings"><label>Mode<select id="zip-mode"><option value="trail">Trail · open grid</option><option value="maze">Maze · walls</option></select></label><label>Level<select id="zip-level" aria-label="Puzzle level"></select></label></div>
+        <div class="level-heading"><div><h3 id="zip-level-title"></h3><p id="zip-level-note" class="hint"></p></div><span class="progress" id="zip-progress">0/16 tiles</span></div>
+        <div class="zip-board-wrap"><div class="zip-board" id="zip-board" role="group" aria-label="Path puzzle grid"></div></div>
+        <p class="zip-status" id="zip-status" role="status" aria-live="polite"></p>
+        <div class="zip-actions"><button type="button" id="zip-undo" class="secondary-button" disabled>Undo</button><button type="button" id="zip-restart" class="secondary-button" disabled>Restart</button><button type="button" id="zip-next" class="primary-button" disabled>Next level</button></div>
+        <p class="note">Drag or click adjacent tiles; arrow keys also move. Undo: Backspace. Restart: R. You can step back along your own trail.</p>
+      </div>
+    </section>
+  </section>
+
+  <section class="app-view" id="settings-view" aria-labelledby="settings-title" hidden>
+    <div class="page-heading"><p class="eyebrow">Make it yours</p><h1 id="settings-title">Settings</h1><p class="intro">A few thoughtful options for your play.</p></div>
+    <section class="settings-card" aria-labelledby="appearance-title"><div class="settings-card-heading"><span class="settings-icon" aria-hidden="true">◐</span><div><h2 id="appearance-title">Appearance</h2><p>Choose the look that feels right.</p></div></div><label class="setting-row"><span><strong>Color theme</strong><small>System follows your device setting.</small></span><select id="theme-select" aria-label="Color theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+      <label class="setting-row toggle-row"><span><strong>Reduce motion</strong><small>Keep transitions calm and minimal.</small></span><input id="motion-toggle" type="checkbox" class="switch"></label>
+    </section>
+    <section class="settings-card" aria-labelledby="app-title"><div class="settings-card-heading"><span class="settings-icon install-icon" aria-hidden="true">↓</span><div><h2 id="app-title">Play like an app</h2><p id="install-help">Install Word Quest for a home-screen shortcut and standalone view.</p></div></div><button id="install-button" class="secondary-button install-button" type="button" hidden>Install Word Quest</button><p class="settings-feedback" id="install-status" role="status" aria-live="polite">If your browser supports installation, it will offer the option in its menu.</p></section>
+    <section class="settings-card reset-card" aria-labelledby="progress-title"><div class="settings-card-heading"><span class="settings-icon reset-icon" aria-hidden="true">↺</span><div><h2 id="progress-title">Game progress</h2><p>Reset your word best and unlocked path levels on this device.</p></div></div><button id="reset-progress" class="secondary-button reset-button" type="button">Reset game progress</button><p class="settings-feedback" id="reset-status" role="status" aria-live="polite"></p></section>
+    <p class="site-note">Progress is stored on this device. The global leaderboard needs an internet connection.</p>
+  </section>
+
+  <nav class="bottom-nav" aria-label="Main navigation">
+    <button class="nav-item active" type="button" data-view="home" aria-current="page"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"/></svg></span><span>Home</span></button>
+    <button class="nav-item" type="button" data-view="games"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 8h8a5 5 0 0 1 4.8 6.4l-1 3a2 2 0 0 1-3.2 1l-2.1-1.6h-5L7.4 18.4a2 2 0 0 1-3.2-1l-1-3A5 5 0 0 1 8 8Z"/><path d="M8 11v4m-2-2h4m6-1h.01M18 14h.01"/></svg></span><span>Games</span></button>
+    <button class="nav-item" type="button" data-view="settings"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m19.4 15 .1.1a1.7 1.7 0 1 1-2.4 2.4l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a1.7 1.7 0 1 1-3.4 0v-.2a1.7 1.7 0 0 0-2.9-1.2l-.1.1a1.7 1.7 0 1 1-2.4-2.4l.1-.1a1.7 1.7 0 0 0-1.2-2.9H4a1.7 1.7 0 1 1 0-3.4h.2a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a1.7 1.7 0 1 1 2.4-2.4l.1.1a1.7 1.7 0 0 0 2.9-1.2V2a1.7 1.7 0 1 1 3.4 0v.2a1.7 1.7 0 0 0 2.9 1.2l.1-.1a1.7 1.7 0 1 1 2.4 2.4l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.2a1.7 1.7 0 1 1 0 3.4h-.2a1.7 1.7 0 0 0-1.2 2.9Z" transform="translate(2 2) scale(.83)"/></svg></span><span>Settings</span></button>
+  </nav>
+</main>
+<script src="/leaderboard.js" defer></script><script src="/zip-levels.js"></script><script src="/word-game.js"></script><script src="/zip-game.js"></script>
+<script>
+(()=>{
+  const views={home:document.getElementById('home-view'),games:document.getElementById('games-view'),settings:document.getElementById('settings-view')};
+  const navItems=[...document.querySelectorAll('.nav-item')],tabs=[document.getElementById('tab-word'),document.getElementById('tab-zip')],panels=[document.getElementById('word-panel'),document.getElementById('zip-panel')];
+  function activateGame(i){tabs.forEach((tab,n)=>{const active=n===i;tab.classList.toggle('active',active);tab.setAttribute('aria-selected',String(active));tab.tabIndex=active?0:-1;panels[n].hidden=!active;panels[n].classList.toggle('active',active);});}
+  function showView(name){if(!views[name])return;Object.entries(views).forEach(([key,view])=>{view.hidden=key!==name;view.classList.toggle('active',key===name);});navItems.forEach(button=>{const active=button.dataset.view===name;button.classList.toggle('active',active);if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');});document.body.dataset.currentView=name;if(name==='home')updateHomeStats();window.scrollTo({top:0,behavior:document.body.dataset.reduceMotion==='true'?'auto':'smooth'});}
+  navItems.forEach(button=>button.addEventListener('click',()=>showView(button.dataset.view)));
+  document.querySelectorAll('[data-view-link="home"]').forEach(link=>link.addEventListener('click',e=>{e.preventDefault();showView('home');}));
+  document.querySelectorAll('[data-go-games]').forEach(button=>button.addEventListener('click',()=>showView('games')));
+  document.querySelectorAll('[data-launch-mode]').forEach(button=>button.addEventListener('click',()=>{activateGame(button.dataset.launchMode==='zip'?1:0);showView('games');}));
+  tabs.forEach((tab,i)=>tab.addEventListener('click',()=>activateGame(i)));
+  tabs.forEach((tab,i)=>tab.addEventListener('keydown',e=>{if(['ArrowRight','ArrowLeft','Home','End'].includes(e.key)){e.preventDefault();const j=e.key==='Home'?0:e.key==='End'?tabs.length-1:e.key==='ArrowRight'?(i+1)%tabs.length:(i+tabs.length-1)%tabs.length;activateGame(j);tabs[j].focus();}}));
+  const themeSelect=document.getElementById('theme-select'),motionToggle=document.getElementById('motion-toggle');
+  function setTheme(theme){document.body.dataset.theme=theme;document.querySelector('meta[name="theme-color"]').content=theme==='dark'?'#171624':'#f6f4ff';}
+  try{const savedTheme=localStorage.getItem('word-quest-theme')||'system';themeSelect.value=['system','light','dark'].includes(savedTheme)?savedTheme:'system';setTheme(themeSelect.value);motionToggle.checked=localStorage.getItem('word-quest-reduce-motion')==='true';}catch(_){setTheme('system');}
+  document.body.dataset.reduceMotion=String(motionToggle.checked);
+  themeSelect.addEventListener('change',()=>{setTheme(themeSelect.value);try{localStorage.setItem('word-quest-theme',themeSelect.value);}catch(_){}});
+  motionToggle.addEventListener('change',()=>{document.body.dataset.reduceMotion=String(motionToggle.checked);try{localStorage.setItem('word-quest-reduce-motion',String(motionToggle.checked));}catch(_){}});
+  function updateHomeStats(){let best=0,progress={trail:0,maze:0};try{best=Number(localStorage.getItem('guess-word-best'))||0;progress=JSON.parse(localStorage.getItem('word-quest-zip-unlocked')||'{"trail":0,"maze":0}');}catch(_){}document.getElementById('home-best').textContent=`${best} ${best===1?'win':'wins'}`;const cleared=Math.max(0,Math.min(3,Number(progress.trail)||0))+Math.max(0,Math.min(3,Number(progress.maze)||0));document.getElementById('home-path-progress').textContent=`${cleared} / 6 cleared`;}
+  updateHomeStats();
+  document.getElementById('reset-progress').addEventListener('click',()=>{const status=document.getElementById('reset-status');if(!window.confirm('Reset your word best and unlocked path levels on this device? This cannot be undone.'))return;try{localStorage.removeItem('guess-word-best');localStorage.removeItem('word-quest-zip-unlocked');status.textContent='Progress reset. Reloading your games…';window.setTimeout(()=>window.location.reload(),150);}catch(_){status.textContent='Could not reset progress. Check your browser storage settings.';}});
+  let installPrompt=null;const installButton=document.getElementById('install-button'),installStatus=document.getElementById('install-status');window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installPrompt=event;installButton.hidden=false;installStatus.textContent='This browser can install Word Quest on your device.';});installButton.addEventListener('click',async()=>{if(!installPrompt)return;installPrompt.prompt();const result=await installPrompt.userChoice;installStatus.textContent=result.outcome==='accepted'?'Word Quest is being installed.':'Installation was dismissed. You can try again later.';installPrompt=null;installButton.hidden=true;});window.addEventListener('appinstalled',()=>{installStatus.textContent='Word Quest is installed on this device.';installButton.hidden=true;});
+  const connection=document.getElementById('connection-status'),connectionLabel=document.getElementById('connection-label');function updateConnection(){const online=navigator.onLine;connection.classList.toggle('offline',!online);connectionLabel.textContent=online?'Online':'Offline';}window.addEventListener('online',updateConnection);window.addEventListener('offline',updateConnection);updateConnection();
+  if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{document.getElementById('install-status').textContent='Offline support could not be enabled in this browser session.';}));
+})();
+</script>
+</body>
+</html>
