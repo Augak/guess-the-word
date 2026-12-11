@@ -1,5 +1,5 @@
-const CACHE = "word-quest-shell-v1";
-const SHELL = ["/", "/leaderboard.js", "/manifest.webmanifest", "/api/icon?size=192", "/api/icon?size=512"];
+const CACHE = "word-quest-shell-v3";
+const SHELL = ["/", "/styles.css", "/word-game.js", "/zip-levels.js", "/zip-game.js", "/leaderboard.js", "/manifest.webmanifest", "/api/icon?size=192", "/api/icon?size=512"];
 self.addEventListener("install", event => { event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", event => { event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith("word-quest-shell-") && key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", event => {
