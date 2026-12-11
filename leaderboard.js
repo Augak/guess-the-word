@@ -18,7 +18,7 @@
   status.setAttribute('aria-live', 'polite');
   const list = make('ol', 'leaderboard-list');
   list.setAttribute('aria-label', 'Top player streaks');
-  const note = make('p', 'leaderboard-note', 'Best submitted streak per player name. Scores are public and not cheat-proof.');
+  const note = make('p', 'leaderboard-note', 'Each player keeps their highest submitted streak. Scores are public and self-reported, so they are not independently verified.');
   heading.append(title, refresh);
   board.append(heading, status, list, note);
   const home = document.getElementById('home-view');
