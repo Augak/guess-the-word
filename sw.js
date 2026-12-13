@@ -1,14 +1,16 @@
-const CACHE = "word-quest-shell-v5";
+const CACHE = "word-quest-shell-v6";
 const SHELL = [
   "/",
   "/styles.css",
   "/word-game.js",
   "/zip-levels.js",
   "/zip-game.js",
+  "/word-games.js",
+  "/logic-games.js",
   "/leaderboard.js",
   "/manifest.webmanifest",
-  "/api/icon?size=192",
-  "/api/icon?size=512"
+  "/icon-192.png",
+  "/icon-512.png"
 ];
 
 function hasExpectedType(path, response) {

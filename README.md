@@ -1,6 +1,6 @@
 # Word Quest
 
-A mobile-friendly word guessing game plus six original path puzzles. Built with plain HTML, CSS and JavaScript; no dependencies or build step.
+A lightweight, responsive Word Quest PWA with eight games: the original Guess the Word and Path Puzzles, plus Word Search, Anagrams, Mini Crossword, Memory Match, Sudoku, and Quick Quiz. Built with plain HTML, CSS and JavaScript; no build step.
 
 ## Games
 

@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f6f4ff">
-<title>Word Quest — word and path puzzles</title>
+<meta name="theme-color" content="#152b3b">
+<title>Word Quest — eight puzzle games</title>
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" type="image/png" href="/api/icon?size=192">
-<link rel="apple-touch-icon" href="/api/icon?size=192">
+<link rel="icon" type="image/png" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Word Quest">
@@ -31,6 +31,7 @@
     <section class="home-highlights" aria-label="Your progress">
       <article class="highlight-card"><span class="highlight-icon word-icon" aria-hidden="true">Aa</span><div><p class="card-kicker">Best word streak</p><strong id="home-best">0 wins</strong></div><button class="text-action" type="button" data-launch-mode="word">Play <span aria-hidden="true">↗</span></button></article>
       <article class="highlight-card"><span class="highlight-icon path-icon" aria-hidden="true">↗</span><div><p class="card-kicker">Path levels</p><strong id="home-path-progress">0 / 6 cleared</strong></div><button class="text-action" type="button" data-launch-mode="zip">Play <span aria-hidden="true">↗</span></button></article>
+      <article class="highlight-card"><span class="highlight-icon new-icon" aria-hidden="true">✦</span><div><p class="card-kicker">New games</p><strong id="home-new-progress">0 / 6 played</strong></div><button class="text-action" type="button" data-go-games>Play <span aria-hidden="true">↗</span></button></article>
     </section>
     <section class="home-section" aria-labelledby="pick-title"><div class="section-heading"><div><p class="eyebrow">Pick your puzzle</p><h2 id="pick-title">Two ways to play</h2></div></div>
       <div class="game-choice-grid">
@@ -41,7 +42,21 @@
   </section>
 
   <section class="app-view" id="games-view" aria-labelledby="games-title" hidden>
-    <div class="page-heading"><p class="eyebrow">Take a mindful minute</p><h1 id="games-title">Games</h1><p class="intro">Choose a puzzle and make your next move.</p></div>
+    <div class="page-heading"><p class="eyebrow">Pick up a puzzle</p><h1 id="games-title">The puzzle board</h1><p class="intro">Eight small challenges. Choose a tile and play.</p></div>
+    <section class="game-catalogue" id="game-catalogue" aria-label="All games">
+      <div class="catalogue-grid">
+        <button class="catalogue-card" type="button" data-launch-mode="word"><span class="catalogue-number">01</span><span class="catalogue-icon">Aa</span><strong>Guess the Word</strong><small>Reveal a hidden word, one letter at a time.</small><span class="catalogue-progress">Word streak</span></button>
+        <button class="catalogue-card" type="button" data-launch-mode="zip"><span class="catalogue-number">02</span><span class="catalogue-icon">⌁</span><strong>Path Puzzles</strong><small>Trace a trail through every open tile.</small><span class="catalogue-progress">Six levels</span></button>
+        <button class="catalogue-card" type="button" data-extra-game="wordsearch"><span class="catalogue-number">03</span><span class="catalogue-icon">⌕</span><strong>Word Search</strong><small>Find each word hidden in the letter grid.</small><span class="catalogue-progress" data-game-progress="wordsearch">Not played</span></button>
+        <button class="catalogue-card" type="button" data-extra-game="anagrams"><span class="catalogue-number">04</span><span class="catalogue-icon">↔</span><strong>Anagrams</strong><small>Unscramble letters with a little help from clues.</small><span class="catalogue-progress" data-game-progress="anagrams">Not played</span></button>
+        <button class="catalogue-card" type="button" data-extra-game="crossword"><span class="catalogue-number">05</span><span class="catalogue-icon">▦</span><strong>Mini Crossword</strong><small>Fill the crossings from short clues.</small><span class="catalogue-progress" data-game-progress="crossword">Not played</span></button>
+        <button class="catalogue-card" type="button" data-extra-game="memory"><span class="catalogue-number">06</span><span class="catalogue-icon">◈</span><strong>Memory Match</strong><small>Turn over tiles and find all eight pairs.</small><span class="catalogue-progress" data-game-progress="memory">Not played</span></button>
+        <button class="catalogue-card" type="button" data-extra-game="sudoku"><span class="catalogue-number">07</span><span class="catalogue-icon">9×9</span><strong>Sudoku</strong><small>Fill every row, column, and box.</small><span class="catalogue-progress" data-game-progress="sudoku">Not played</span></button>
+        <button class="catalogue-card" type="button" data-extra-game="quiz"><span class="catalogue-number">08</span><span class="catalogue-icon">?</span><strong>Quick Quiz</strong><small>Test what you know across eight questions.</small><span class="catalogue-progress" data-game-progress="quiz">Not played</span></button>
+      </div>
+    </section>
+    <section class="extended-game" id="extended-game" hidden aria-label="Selected puzzle"><div id="new-games-host" class="new-games-host"></div></section>
+    <div class="legacy-game-area" id="legacy-game-area" hidden>
     <nav class="mode-tabs" role="tablist" aria-label="Choose a game">
       <button class="tab active" id="tab-word" type="button" role="tab" tabindex="0" aria-selected="true" aria-controls="word-panel"><span aria-hidden="true">Aa</span> Guess the Word</button>
       <button class="tab" id="tab-zip" type="button" role="tab" tabindex="-1" aria-selected="false" aria-controls="zip-panel"><span aria-hidden="true">⌁</span> Path Puzzles</button>
@@ -65,6 +80,7 @@
         <p class="note">Drag or click adjacent tiles; arrow keys also move. Undo: Backspace. Restart: R. You can step back along your own trail.</p>
       </div>
     </section>
+    </div>
   </section>
 
   <section class="app-view" id="settings-view" aria-labelledby="settings-title" hidden>
@@ -83,26 +99,36 @@
     <button class="nav-item" type="button" data-view="settings"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m19.4 15 .1.1a1.7 1.7 0 1 1-2.4 2.4l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a1.7 1.7 0 1 1-3.4 0v-.2a1.7 1.7 0 0 0-2.9-1.2l-.1.1a1.7 1.7 0 1 1-2.4-2.4l.1-.1a1.7 1.7 0 0 0-1.2-2.9H4a1.7 1.7 0 1 1 0-3.4h.2a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a1.7 1.7 0 1 1 2.4-2.4l.1.1a1.7 1.7 0 0 0 2.9-1.2V2a1.7 1.7 0 1 1 3.4 0v.2a1.7 1.7 0 0 0 2.9 1.2l.1-.1a1.7 1.7 0 1 1 2.4 2.4l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.2a1.7 1.7 0 1 1 0 3.4h-.2a1.7 1.7 0 0 0-1.2 2.9Z" transform="translate(2 2) scale(.83)"/></svg></span><span>Settings</span></button>
   </nav>
 </main>
-<script src="/leaderboard.js" defer></script><script src="/zip-levels.js"></script><script src="/word-game.js"></script><script src="/zip-game.js"></script>
+<script src="/leaderboard.js" defer></script><script src="/zip-levels.js"></script><script src="/word-game.js"></script><script src="/zip-game.js"></script><script src="/word-games.js"></script><script src="/logic-games.js"></script>
 <script>
 (()=>{
   const views={home:document.getElementById('home-view'),games:document.getElementById('games-view'),settings:document.getElementById('settings-view')};
   const navItems=[...document.querySelectorAll('.nav-item')],tabs=[document.getElementById('tab-word'),document.getElementById('tab-zip')],panels=[document.getElementById('word-panel'),document.getElementById('zip-panel')];
+  const catalogue=document.getElementById('game-catalogue'),legacyArea=document.getElementById('legacy-game-area'),extendedGame=document.getElementById('extended-game'),gameHost=document.getElementById('new-games-host');
+  const EXTRA_PROGRESS_KEY='word-quest-extra-games-progress-v1';let activeExtraCleanup=null;
   function activateGame(i){tabs.forEach((tab,n)=>{const active=n===i;tab.classList.toggle('active',active);tab.setAttribute('aria-selected',String(active));tab.tabIndex=active?0:-1;panels[n].hidden=!active;panels[n].classList.toggle('active',active);});}
-  function showView(name){if(!views[name])return;Object.entries(views).forEach(([key,view])=>{view.hidden=key!==name;view.classList.toggle('active',key===name);});navItems.forEach(button=>{const active=button.dataset.view===name;button.classList.toggle('active',active);if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');});document.body.dataset.currentView=name;if(name==='home')updateHomeStats();window.scrollTo({top:0,behavior:document.body.dataset.reduceMotion==='true'?'auto':'smooth'});}
-  navItems.forEach(button=>button.addEventListener('click',()=>showView(button.dataset.view)));
+  function disposeExtra(){if(activeExtraCleanup){try{activeExtraCleanup();}catch(_){}}activeExtraCleanup=null;if(gameHost._wqwgOwner){gameHost._wqwgOwner.disposed=true;delete gameHost._wqwgOwner;}gameHost.replaceChildren();gameHost.classList.remove('wqwg');}
+  function showCatalogue(){disposeExtra();catalogue.hidden=false;legacyArea.hidden=true;extendedGame.hidden=true;updateExtraProgress();}
+  function showLegacy(mode){disposeExtra();catalogue.hidden=true;legacyArea.hidden=false;extendedGame.hidden=true;activateGame(mode==='zip'?1:0);showView('games');}
+  function readExtraProgress(){try{const value=JSON.parse(localStorage.getItem(EXTRA_PROGRESS_KEY)||'{}');return value&&typeof value==='object'?value:{}}catch(_){return {}}}
+  function updateExtraProgress(){const progress=readExtraProgress();let played=0;document.querySelectorAll('[data-game-progress]').forEach(node=>{const item=progress[node.dataset.gameProgress];if(item&&Number(item.plays)>0){node.textContent=`${item.plays} ${item.plays===1?'completion':'completions'} · best ${Number(item.best)||0}`;played++;}else node.textContent='Not played';});const home=document.getElementById('home-new-progress');if(home)home.textContent=`${played} / 6 played`;}
+  function recordExtraCompletion(game,payload){const progress=readExtraProgress(),item=progress[game]&&typeof progress[game]==='object'?progress[game]:{plays:0,best:0};item.plays=(Number(item.plays)||0)+1;item.best=Math.max(Number(item.best)||0,Number(payload&&payload.score)||0);item.lastScore=Number(payload&&payload.score)||0;item.completedAt=new Date().toISOString();progress[game]=item;try{localStorage.setItem(EXTRA_PROGRESS_KEY,JSON.stringify(progress));}catch(_){}updateExtraProgress();}
+  function launchExtra(game){const wordGames=window.WordQuestWordGames||{},logicGames=window.WordQuestLogicGames||{},mount=wordGames[game]||logicGames[game];if(typeof mount!=='function')return;disposeExtra();catalogue.hidden=true;legacyArea.hidden=true;extendedGame.hidden=false;showView('games');const options={onComplete:payload=>recordExtraCompletion(game,payload),onBack:showCatalogue};try{activeExtraCleanup=mount(gameHost,options)||null;}catch(error){gameHost.textContent='This puzzle could not be opened. Please choose another game.';gameHost.setAttribute('role','status');}}
+  function showView(name){if(!views[name])return;if(name!=='games'&&activeExtraCleanup)disposeExtra();Object.entries(views).forEach(([key,view])=>{view.hidden=key!==name;view.classList.toggle('active',key===name);});navItems.forEach(button=>{const active=button.dataset.view===name;button.classList.toggle('active',active);if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');});document.body.dataset.currentView=name;if(name==='home')updateHomeStats();window.scrollTo({top:0,behavior:document.body.dataset.reduceMotion==='true'?'auto':'smooth'});}
+  navItems.forEach(button=>button.addEventListener('click',()=>{if(button.dataset.view==='games')showCatalogue();showView(button.dataset.view);}));
   document.querySelectorAll('[data-view-link="home"]').forEach(link=>link.addEventListener('click',e=>{e.preventDefault();showView('home');}));
-  document.querySelectorAll('[data-go-games]').forEach(button=>button.addEventListener('click',()=>showView('games')));
-  document.querySelectorAll('[data-launch-mode]').forEach(button=>button.addEventListener('click',()=>{activateGame(button.dataset.launchMode==='zip'?1:0);showView('games');}));
+  document.querySelectorAll('[data-go-games]').forEach(button=>button.addEventListener('click',()=>{showCatalogue();showView('games');}));
+  document.querySelectorAll('[data-launch-mode]').forEach(button=>button.addEventListener('click',()=>showLegacy(button.dataset.launchMode)));
+  document.querySelectorAll('[data-extra-game]').forEach(button=>button.addEventListener('click',()=>launchExtra(button.dataset.extraGame)));
   tabs.forEach((tab,i)=>tab.addEventListener('click',()=>activateGame(i)));
   tabs.forEach((tab,i)=>tab.addEventListener('keydown',e=>{if(['ArrowRight','ArrowLeft','Home','End'].includes(e.key)){e.preventDefault();const j=e.key==='Home'?0:e.key==='End'?tabs.length-1:e.key==='ArrowRight'?(i+1)%tabs.length:(i+tabs.length-1)%tabs.length;activateGame(j);tabs[j].focus();}}));
   const themeSelect=document.getElementById('theme-select'),motionToggle=document.getElementById('motion-toggle');
-  function setTheme(theme){document.body.dataset.theme=theme;document.querySelector('meta[name="theme-color"]').content=theme==='dark'?'#171624':'#f6f4ff';}
+  function setTheme(theme){document.body.dataset.theme=theme;document.querySelector('meta[name="theme-color"]').content=theme==='dark'?'#171624':'#152b3b';}
   try{const savedTheme=localStorage.getItem('word-quest-theme')||'system';themeSelect.value=['system','light','dark'].includes(savedTheme)?savedTheme:'system';setTheme(themeSelect.value);motionToggle.checked=localStorage.getItem('word-quest-reduce-motion')==='true';}catch(_){setTheme('system');}
   document.body.dataset.reduceMotion=String(motionToggle.checked);
   themeSelect.addEventListener('change',()=>{setTheme(themeSelect.value);try{localStorage.setItem('word-quest-theme',themeSelect.value);}catch(_){}});
   motionToggle.addEventListener('change',()=>{document.body.dataset.reduceMotion=String(motionToggle.checked);try{localStorage.setItem('word-quest-reduce-motion',String(motionToggle.checked));}catch(_){}});
-  function updateHomeStats(){let best=0,progress={trail:0,maze:0};try{best=Number(localStorage.getItem('guess-word-best'))||0;progress=JSON.parse(localStorage.getItem('word-quest-zip-unlocked')||'{"trail":0,"maze":0}');}catch(_){}document.getElementById('home-best').textContent=`${best} ${best===1?'win':'wins'}`;const cleared=Math.max(0,Math.min(3,Number(progress.trail)||0))+Math.max(0,Math.min(3,Number(progress.maze)||0));document.getElementById('home-path-progress').textContent=`${cleared} / 6 cleared`;}
+  function updateHomeStats(){let best=0,progress={trail:0,maze:0};try{best=Number(localStorage.getItem('guess-word-best'))||0;progress=JSON.parse(localStorage.getItem('word-quest-zip-unlocked')||'{"trail":0,"maze":0}');}catch(_){}document.getElementById('home-best').textContent=`${best} ${best===1?'win':'wins'}`;const cleared=Math.max(0,Math.min(3,Number(progress.trail)||0))+Math.max(0,Math.min(3,Number(progress.maze)||0));document.getElementById('home-path-progress').textContent=`${cleared} / 6 cleared`;updateExtraProgress();}
   updateHomeStats();
   document.getElementById('reset-progress').addEventListener('click',()=>{const status=document.getElementById('reset-status');if(!window.confirm('Reset your word best and unlocked path levels on this device? This cannot be undone.'))return;try{localStorage.removeItem('guess-word-best');localStorage.removeItem('word-quest-zip-unlocked');status.textContent='Progress reset. Reloading your games…';window.setTimeout(()=>window.location.reload(),150);}catch(_){status.textContent='Could not reset progress. Check your browser storage settings.';}});
   let installPrompt=null;const installButton=document.getElementById('install-button'),installStatus=document.getElementById('install-status');window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installPrompt=event;installButton.hidden=false;installStatus.textContent='This browser can install Word Quest on your device.';});installButton.addEventListener('click',async()=>{if(!installPrompt)return;installPrompt.prompt();const result=await installPrompt.userChoice;installStatus.textContent=result.outcome==='accepted'?'Word Quest is being installed.':'Installation was dismissed. You can try again later.';installPrompt=null;installButton.hidden=true;});window.addEventListener('appinstalled',()=>{installStatus.textContent='Word Quest is installed on this device.';installButton.hidden=true;});
